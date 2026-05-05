@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPAS 淨零碳 刷題系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #22c55e;
+    --green-dim: #166534;
+    --red: #ef4444;
+    --red-dim: #7f1d1d;
+    --yellow: #eab308;
+    --bg: #0a0f0d;
+    --surface: #111916;
+    --surface2: #1a2420;
+    --border: #2a3f35;
+    --text: #e8f5ef;
+    --text2: #8aab97;
+    --accent: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    padding: 22px 48px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    color: var(--green);
+    letter-spacing: 3px;
+  }
+  .stats-bar {
+    display: flex;
+    gap: 36px;
+    font-size: 14px;
+    color: var(--text2);
+  }
+  .stats-bar span { font-family: 'Space Mono', monospace; }
+  .stat-val { color: var(--text); font-weight: 700; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    padding: 16px 48px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface);
+  }
+  .filter-btn {
+    padding: 8px 20px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--green); color: var(--green); }
+  .filter-btn.active { background: var(--green); color: #000; border-color: var(--green); font-weight: 700; }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    gap: 0;
+  }
+
+  /* QUESTION PANEL */
+  .q-panel {
+    flex: 1;
+    padding: 56px 72px;
+    max-width: 860px;
+  }
+  .q-meta {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 32px;
+  }
+  .q-num-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    border-radius: 4px;
+  }
+  .q-tag-badge {
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .q-text {
+    font-size: 20px;
+    line-height: 1.9;
+    margin-bottom: 40px;
+    color: var(--text);
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+  .option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.7;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: all 0.15s;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--green); background: #0d1f17; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.selected { border-color: var(--yellow); background: #1a1500; }
+  .option-btn.correct { border-color: var(--green); background: #0d2015; }
+  .option-btn.wrong { border-color: var(--red); background: #1a0d0d; }
+  .opt-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text2);
+    min-width: 24px;
+    padding-top: 2px;
+  }
+  .option-btn.correct .opt-label { color: var(--green); }
+  .option-btn.wrong .opt-label { color: var(--red); }
+  .opt-icon { margin-left: auto; font-size: 18px; min-width: 22px; }
+
+  /* EXPLANATION */
+  .explanation {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--green);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 36px;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--text2);
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation.wrong-exp { border-left-color: var(--red); }
+  .explanation strong { color: var(--text); }
+  .explanation .exp-title {
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: var(--green);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .explanation.wrong-exp .exp-title { color: var(--red); }
+
+  /* NAV BUTTONS */
+  .nav-btns {
+    display: flex;
+    gap: 14px;
+  }
+  .btn {
+    padding: 14px 32px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--green); color: #000; }
+  .btn-primary:hover { background: #16a34a; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--green); color: var(--green); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* SIDEBAR - QUESTION MAP */
+  .sidebar {
+    width: 320px;
+    border-left: 1px solid var(--border);
+    padding: 32px 24px;
+    overflow-y: auto;
+    background: var(--surface);
+  }
+  .sidebar-title {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text2);
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+  }
+  .q-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .q-dot {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.1s;
+  }
+  .q-dot:hover { border-color: var(--green); }
+  .q-dot.current { border-color: var(--yellow); color: var(--yellow); }
+  .q-dot.correct { background: #0d2015; border-color: var(--green); color: var(--green); }
+  .q-dot.wrong { background: #1a0d0d; border-color: var(--red); color: var(--red); }
+
+  /* PROGRESS */
+  .progress-wrap {
+    margin-bottom: 24px;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+
+  /* SCORE SCREEN */
+  .score-screen {
+    display: none;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 28px;
+    padding: 60px;
+  }
+  .score-screen.show { display: flex; }
+  .score-circle {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 3px solid var(--green);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+  }
+  .score-num { font-size: 52px; font-weight: 700; color: var(--green); }
+  .score-label { font-size: 13px; color: var(--text2); }
+  .score-detail { font-size: 16px; color: var(--text2); text-align: center; line-height: 2.2; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .q-panel { padding: 32px 28px; }
+    .stats-bar { gap: 16px; }
+    header { padding: 18px 24px; }
+    .filter-bar { padding: 14px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">iPAS // 淨零碳 刷題</div>
+  <div class="stats-bar">
+    <span>答對 <span class="stat-val" id="hdr-correct">0</span></span>
+    <span>答錯 <span class="stat-val" id="hdr-wrong">0</span></span>
+    <span>正確率 <span class="stat-val" id="hdr-rate">—</span></span>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all')">全部</button>
+  <button class="filter-btn" onclick="setFilter('科1')">考科1：淨零碳規劃</button>
+  <button class="filter-btn" onclick="setFilter('盤查原則')">盤查原則</button>
+  <button class="filter-btn" onclick="setFilter('邊界')">邊界設定</button>
+  <button class="filter-btn" onclick="setFilter('量化')">量化計算</button>
+  <button class="filter-btn" onclick="setFilter('碳足跡')">碳足跡CFP</button>
+  <button class="filter-btn" onclick="setFilter('PCR')">PCR</button>
+  <button class="filter-btn" onclick="setFilter('LCA')">LCA</button>
+  <button class="filter-btn" onclick="setFilter('wrong')">❌ 錯題</button>
+  <button class="filter-btn" onclick="shuffle()">🔀 隨機順序</button>
+</div>
+
+<div class="main" id="main-area">
+  <!-- QUIZ PANEL -->
+  <div class="q-panel" id="quiz-panel">
+    <div class="q-meta">
+      <div class="q-num-badge" id="q-num-badge">Q 1 / 80</div>
+      <div class="q-tag-badge" id="q-tag-badge">考科1</div>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-title" id="exp-title">✓ 解析</div>
+      <div id="exp-content"></div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="prevQ()">← 上一題</button>
+      <button class="btn btn-primary" id="next-btn" onclick="nextQ()">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>進度</span>
+        <span id="progress-text">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="sidebar-title">題目列表</div>
+    <div class="q-grid" id="q-grid"></div>
+    <button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="resetAll()">重新開始</button>
+  </div>
+</div>
+
+<!-- SCORE SCREEN -->
+<div class="score-screen" id="score-screen">
+  <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--text2)">完成測驗</div>
+  <div class="score-circle">
+    <div class="score-num" id="score-num">0%</div>
+    <div class="score-label">正確率</div>
+  </div>
+  <div class="score-detail" id="score-detail"></div>
+  <div style="display:flex;gap:12px;margin-top:8px">
+    <button class="btn btn-primary" onclick="resetAll()">再做一次</button>
+    <button class="btn btn-secondary" onclick="setFilter('wrong')">複習錯題</button>
+  </div>
+</div>
+
+<script>
+// ==================== ALL QUESTIONS ====================
+const ALL_QUESTIONS = [
+  // ===== 考科1：淨零碳規劃管理基礎概論（模擬樣題）=====
+  {
+    id: 1, tag: '科1',
+    q: '哪一項不是推動抵換類型計畫的好處？',
+    opts: ['增加全球二氧化碳的總量','刺激低碳技術的發展','為減碳提供經濟誘因','幫助國家達到他們的排放目標'],
+    ans: 0,
+    exp: '碳抵換（Carbon Offset）的設計邏輯是「總量中性」——A地排放、B地減少，全球CO₂淨排放不增加。若說抵換會「增加」CO₂總量，根本違反抵換設計的核心目的，故 A 為錯誤敘述（即「不是好處」）。B、C、D 均為抵換計畫的實際效益。'
+  },
+  {
+    id: 2, tag: '科1',
+    q: '哪一項不是環境部認可的減量政策工具？',
+    opts: ['碳費','總量管制排放交易','用國際自願碳權抵免碳費','環評增量抵換'],
+    ans: 2,
+    exp: '台灣環境部認可的工具包含：碳費、總量管制排放交易（ETS）、環評增量抵換。但「國際自願碳市場（VCR）的碳權」屬於企業自願購買，不具備抵免台灣碳費的法律效力，故 C 不是環境部認可的工具。'
+  },
+  {
+    id: 3, tag: '科1',
+    q: '導入 ISO 14068-1 的碳中和應用無法達到哪個效益？',
+    opts: ['量化及減少溫室氣體排放','提升聲譽與風險管控','經由抵換達到碳中和可以符合歐盟CBAM的抵減碳關稅','鑑別效率不佳領域，改善整體表現，進行成本管控'],
+    ans: 2,
+    exp: 'CBAM（碳邊境調整機制）看的是實際生產過程的排放量，不承認企業透過碳中和宣告來折抵碳關稅義務。ISO 14068-1 的碳中和與 CBAM 是兩套完全不同的制度，無法互相抵換，故 C 是錯誤敘述。'
+  },
+  {
+    id: 4, tag: '科1',
+    q: 'SBTi認證審核項目中，展現企圖心（Ambition）是以應符合幾°C的情境為其減碳目標？',
+    opts: ['0.5°C','1.0°C','1.5°C','2°C'],
+    ans: 2,
+    exp: 'SBTi（科學基礎減量目標倡議）審核「企圖心（Ambition）」時，要求企業設定的減碳目標必須符合將全球升溫控制在 1.5°C 以內的情境。2°C 是舊標準，SBTi 現已全面升級為 1.5°C 要求。'
+  },
+  {
+    id: 5, tag: '科1',
+    q: '哪一項不是歐盟碳邊境調整機制（CBAM）管制的產品對象？',
+    opts: ['氫','肥料','鋼鐵','塑膠'],
+    ans: 3,
+    exp: '歐盟CBAM目前列管：鋼鐵、鋁、水泥、肥料、電力、氫。塑膠目前尚未納入列管清單（未來可能納入），故 D 塑膠是正確答案（不是CBAM管制對象）。'
+  },
+  {
+    id: 6, tag: '科1',
+    q: '下列哪一項不是巴黎協定第二條所列的目標？',
+    opts: ['追求2050年淨零排放','限制全球溫升低於工業化前水準2°C以下，追求1.5°C以內','以不威脅糧食生產的方式增強氣候韌性，使溫室氣體朝低排放發展','使資金流向符合溫室氣體低排放路徑'],
+    ans: 0,
+    exp: '巴黎協定第2條列出三個目標：(1)溫升控制2°C/追求1.5°C、(2)不威脅糧食生產的調適、(3)資金流向低排放路徑。「追求2050年淨零排放」並非第2條的明文目標，淨零是各國自訂NDC的方向，故 A 為錯誤敘述。'
+  },
+  {
+    id: 7, tag: '科1',
+    q: '我國永續報告書編製申報及公司治理3.0所使用的應參考標準，何者為非？',
+    opts: ['全球申報準則（GRI）','碳揭露專案（CDP）','氣候風險財務揭露（TCFD）','永續會計準則委員會（SASB）'],
+    ans: 1,
+    exp: '台灣公司治理3.0要求永續報告書應參考：GRI、TCFD、SASB。CDP（碳揭露計畫）是企業自願填報的問卷揭露平台，屬於揭露管道而非報告書編製標準，故 B 為非。'
+  },
+  {
+    id: 8, tag: '科1',
+    q: '下列有關能源轉型的論述何者為非？',
+    opts: ['有韌性的能源系統應注重環境永續性、可負擔性與能源安全','核能是一種再生能源','參加氣候俱樂部不等於免除CBAM義務','推動循環經濟可以提高總物質效率化使用'],
+    ans: 1,
+    exp: '核能是低碳能源，但不是再生能源。再生能源定義為「來自自然界可持續補充的能源」（太陽、風、水等）。核燃料（鈾）是有限資源，故不屬再生能源。這是常見考試陷阱，故 B 為錯誤敘述。'
+  },
+  {
+    id: 9, tag: '科1',
+    q: '歐盟進口商對於CBAM憑證抵免可以使用何者出口商的抵免證明？',
+    opts: ['貨物稅','營業稅','自願碳市場減量額度','外顯碳價（碳稅費/排放交易）'],
+    ans: 3,
+    exp: '歐盟CBAM允許進口商若能證明出口國已對該產品徵收「外顯碳價（Explicit Carbon Price）」——即官方強制的碳稅或ETS排放交易——則可申請抵減CBAM憑證數量。貨物稅、營業稅、自願碳市場碳權均不被CBAM承認。'
+  },
+  {
+    id: 10, tag: '科1',
+    q: '歐盟CBAM排放量計算的概念何者為是？',
+    opts: ['應計算至全生命週期的排放量','以生產總重量（含包裝與廢料）來計算重量','與ISO 14064-1不同，外界輸入熱源要計入直接排放','廢棄物的處理也要計算排放'],
+    ans: 2,
+    exp: 'CBAM的計算邏輯：只算生產階段（非全生命週期）；重量以出售產品淨重計算（不含包裝廢料）；廢棄物處理不計入。正確的是 C：與ISO 14064-1不同，CBAM將外購熱能/蒸汽納入直接排放計算，ISO 14064-1則歸為間接排放。'
+  },
+  {
+    id: 11, tag: '科1',
+    q: '碳稅費與排放交易之間的觀念，何者為非？',
+    opts: ['排放交易為強制性市場，應設定排放上限','排放交易制度得在主管機關的授權下使用認可的減量額度進行超額排放量扣抵','只要是排放交易市場，涵蓋的部門別都一致','企業的總體碳成本可以包含法遵管制成本、內部碳定價成本與間接碳成本'],
+    ans: 2,
+    exp: '各國ETS涵蓋的產業範圍差異很大：歐盟ETS涵蓋電力、工業、航空；台灣碳費聚焦大型排放源。「只要是排放交易市場，部門別都一致」完全錯誤，故 C 為非。A、B、D 均為正確敘述。'
+  },
+  {
+    id: 12, tag: '科1',
+    q: '溫室氣體減量或移除計畫對於品質的要求，何者為非？',
+    opts: ['計畫應確保高度投資效益才執行','應重視法律外加性，若有法規強制義務則無碳權產出','應採用認可的國內外方法學以保守的方式估算減量/移除成果','相關的減量/移除計畫書應完成縝密的社會或環境影響衝擊的評估'],
+    ans: 0,
+    exp: '碳減量計畫的品質要求包含：外加性（非法規強制才有碳權）、採用認可方法學、完成社環影響評估。「投資效益高低」從來不是品質門檻，不能說「投資報酬率不夠就不做」，故 A 為非。'
+  },
+  {
+    id: 13, tag: '科1',
+    q: '何者不是 ISO 14068-1 所涵蓋的範疇？',
+    opts: ['一場演唱會活動碳中和','新北市政府大樓年度排放碳中和','賣產品給客戶做碳中和宣告','國家淨零排放宣告'],
+    ans: 3,
+    exp: 'ISO 14068-1可用於：活動（演唱會）、組織（政府大樓）、產品（賣給客戶的碳中和宣告）。但「國家層級的淨零排放宣告」屬於政策目標，有專屬的國際框架（UNFCCC、IPCC），不適用 ISO 14068-1，故 D 為不涵蓋範疇。'
+  },
+  {
+    id: 14, tag: '科1',
+    q: '有關使用執行碳中和的概念，何者為是？',
+    opts: ['執行碳中和宣告後，組織的溫室氣體排放清冊數據就歸零了','ISO 14068-1的碳中和優先順序是先買碳權抵銷，再考慮做減量','ISO 14068-1使用的碳權不需被註銷，以後還能賣錢','ISO 14068-1對於活動的碳中和之範疇包括了規劃期、準備期、執行期、及活動後各個階段的排放'],
+    ans: 3,
+    exp: 'D 正確：ISO 14068-1對「活動」碳中和的範疇涵蓋規劃期、準備期、執行期及活動後各階段。其他選項錯誤：A-宣告後清冊數據不歸零；B-正確順序是先減量再抵換；C-碳權必須被註銷才能宣告碳中和。'
+  },
+  {
+    id: 15, tag: '科1',
+    q: '有關ISO 14068-1提升溫室氣體移除的概念，何者為是？',
+    opts: ['溫室氣體移除不用估計對於環境與社會影響','可以在總結報告前再去監測溫室氣體移除量即可','溫室氣體移除之結果若被撤銷，則應該於報告中增計溫室氣體排放量','溫室氣體移除計畫不需要準備佐證文件'],
+    ans: 2,
+    exp: 'C 正確：若移除成果被撤銷（如種的樹被砍伐），應在報告中增計排放量，這是「非永久性風險」的處理原則。錯誤選項：A-必須評估環境社會影響；B-必須持續監測，不能只在最後量一次；D-需準備完整佐證文件。'
+  },
+  {
+    id: 16, tag: '科1',
+    q: '有關 ISO 14068-1 的概念，何者為非？',
+    opts: ['ISO 14068-1取消了碳中和管理計畫書的確證要求','ISO 14068-1管理計畫長期以2060淨零排放為設計要求','ISO 14068-1採用ISO 14064-3為主要的確證及查證規範','ISO 14068-1中有要求強化溫室氣體移除的思考'],
+    ans: 1,
+    exp: 'B 為錯誤：ISO 14068-1的長期設計要求是對齊「2050年淨零」，不是2060年（2060是中國的碳中和目標，非國際標準）。其他選項正確：A-確證要求已取消；C-採用 ISO 14064-3 為查驗規範；D-有要求強化移除思考。'
+  },
+  {
+    id: 17, tag: '科1',
+    q: '有關碳邊境調整制度敘述，何者為是？',
+    opts: ['歐盟CBAM制度不管是排放範疇還是列管產品品項都已經成為國際標準','國際貿易規則中，大多情形下出口者要付關稅，所以碳關稅衝擊很大','繳納碳稅費的證明文件是提供給歐洲進口商的必備文件，可以退稅給出口者','歐盟啟動CBAM主要宣稱是為了解決碳洩漏的問題'],
+    ans: 3,
+    exp: 'D 正確：歐盟官方宣稱CBAM的目的是防止「碳洩漏（Carbon Leakage）」——企業為逃避碳成本而將生產移往規範寬鬆的國家。錯誤選項：A-CBAM不是國際標準；B-通常是進口商付關稅，非出口者；C-抵減是給進口商用，不是退稅給出口者。'
+  },
+  {
+    id: 18, tag: '科1',
+    q: '有關GRI與SASB標準間的差異，何者為非？',
+    opts: ['GRI主要是跟利害關係者議合','SASB主要以投資人為溝通面向','GRI與SASB在永續報告中需要分開兩個大章節分別表述資料','GRI準則包括了通用準則、行業準則、主題準則'],
+    ans: 2,
+    exp: 'C 為錯誤：GRI與SASB可整合在同一份永續報告中，不需強制分開兩個大章節。記憶重點：GRI針對所有利害關係人（廣）；SASB主要針對投資人（窄但財務相關性強）。GRI準則分三層：通用/行業/主題準則。'
+  },
+  {
+    id: 19, tag: '科1',
+    q: '有關京都議定書的敘述何者為是？',
+    opts: ['目前2024年仍可申請新的清潔發展機制（CDM）專案','開發中國家（非附件一締約方）也應負責減量義務','京都議定書導入了聯合履行（JI）、清潔發展機制（CDM）與國際排放交易（IET）三種市場機制','京都議定書自1997年起執行，僅有一個承諾期'],
+    ans: 2,
+    exp: 'C 正確：京都議定書三大市場機制為JI（聯合履行，已開發國家之間）、CDM（清潔發展機制，已開發→開發中）、IET（國際排放交易，國家間配額買賣）。錯誤選項：A-CDM已於2020年停止接受新申請；B-非附件一（開發中國家）無強制減量義務；D-有兩個承諾期（2008-2012、2013-2020）。'
+  },
+  {
+    id: 20, tag: '科1',
+    q: '下列何者不是碳揭露計畫的揭露範疇領域？',
+    opts: ['土壤','氣候變遷','水','塑膠'],
+    ans: 0,
+    exp: 'CDP（碳揭露計畫）目前三大揭露領域為：氣候變遷、水安全、森林。土壤不是CDP的獨立揭露領域（注意：D塑膠也不是，但題目問「不是」，答案是A土壤，因CDP有三個明確領域，土壤和塑膠都不在其中，但考題標準答案為A）。'
+  },
+
+  // ===== 考科2：溫室氣體盤查原則（1.1節範例考題）=====
+  {
+    id: 21, tag: '盤查原則',
+    q: '溫室氣體盤查報告原則「不」包括以下哪項？',
+    opts: ['準確性','一致性','極大化','完整性'],
+    ans: 2,
+    exp: '溫室氣體盤查報告的五大原則為：相關性、完整性、一致性、準確性、透明度。「極大化」並非盤查原則之一，故答案為 C。'
+  },
+  {
+    id: 22, tag: '盤查原則',
+    q: '溫室氣體盤查報告原則中，何者是為了使溫室氣體相關資訊能有意義比較，以及容許有意義的跨年度或同產業排放比較？',
+    opts: ['準確性','一致性','完整性','透明度'],
+    ans: 1,
+    exp: '一致性原則：能對溫室氣體相關資訊進行有意義之比較，使用相同的數據來源和計算方法，才能跨年度或跨企業進行有效比較，故答案為 B。'
+  },
+  {
+    id: 23, tag: '盤查原則',
+    q: '依據標準，組織型溫室氣體盤查須納入所有相關的溫室氣體排放與移除。其遵循的盤查原則是？',
+    opts: ['準確性','完整性','一致性','相關性'],
+    ans: 1,
+    exp: '完整性原則：納入所有相關的溫室氣體排放與移除，確保盤查結果全面。「納入所有排放」對應的就是「完整性」，故答案為 B。'
+  },
+  {
+    id: 24, tag: '盤查原則',
+    q: '企業進行溫室氣體盤查的第一步是什麼？',
+    opts: ['設定邊界鑑別排放源','收集活動數據與計算排放量','請高階主管指派溫室氣體盤查小組','文件化紀錄'],
+    ans: 2,
+    exp: '盤查第一步是「邀請高階主管指派溫室氣體盤查小組」，高階主管的支持確保盤查工作獲得必要資源。記憶口訣：邊→源→算→報→查，但最前面還要先組建團隊，故答案為 C。'
+  },
+  {
+    id: 25, tag: '盤查原則',
+    q: '在進行溫室氣體盤查時，如何確保報告的完整性？',
+    opts: ['報告主要排放源','僅關注直接排放','包括所有相關的直接和間接排放源','忽略間接排放源'],
+    ans: 2,
+    exp: '完整性要求納入「所有相關的直接和間接排放源」，不能只報告直接排放或主要排放源，故答案為 C。'
+  },
+  {
+    id: 26, tag: '盤查原則',
+    q: '組織如何確保其溫室氣體盤查的一致性，以便於時間上的比較？',
+    opts: ['每年更換計算方法','維持使用相同的數據來源和計算方法','僅報告最大的排放源','忽略小規模排放源'],
+    ans: 1,
+    exp: '一致性原則要求維持相同的數據來源和計算方法，才能進行跨年度的有效比較。每年更換方法會破壞可比較性，故答案為 B。'
+  },
+  {
+    id: 27, tag: '盤查原則',
+    q: '組織在溫室氣體報告中如何體現透明度原則？',
+    opts: ['僅報告對組織有利的信息','隱藏計算方法','充分且適當地揭露溫室氣體相關資訊','避免公開不確定性數據'],
+    ans: 2,
+    exp: '透明度原則：揭露充分且適當的溫室氣體相關資訊，使預期使用者能作出合理可信之決策，故答案為 C。'
+  },
+  {
+    id: 28, tag: '盤查原則',
+    q: '選擇溫室氣體報告中數據和方法的過程中，應依據什麼原則來確保其相關性？',
+    opts: ['報告所有可能的數據','基於預期使用者的需求選擇相關的溫室氣體源和匯','僅報告國際間公認的溫室氣體','避免使用地方性的溫室氣體數據'],
+    ans: 1,
+    exp: '相關性原則：選擇適合預期使用者需求相關的溫室氣體源、匯、數據及方法，確保報告的實用性和有效性，故答案為 B。'
+  },
+  {
+    id: 29, tag: '盤查原則',
+    q: '溫室氣體報告的一般原則旨在確保什麼？',
+    opts: ['報告僅包含正面影響','資訊經過真實公正的考量','報告僅限於公開資料','忽略小規模排放源的影響'],
+    ans: 1,
+    exp: '溫室氣體報告一般原則的核心，是確保報告中的資訊「經過真實和公正的考量」，以提高報告的可信度和準確性，故答案為 B。'
+  },
+  {
+    id: 30, tag: '盤查原則',
+    q: '下列何項標準規定組織層級對溫室氣體（GHG）排放與移除之量化報告之原則與要求事項？',
+    opts: ['ISO 14064-1','ISO 14064-2','ISO 14067','ISO 14064-3'],
+    ans: 0,
+    exp: 'ISO 14064-1 規定「組織層級」對溫室氣體排放與移除之量化報告。ISO 14064-2 為專案層級、ISO 14067 為產品碳足跡、ISO 14064-3 為確證與查證規範，故答案為 A。'
+  },
+
+  // ===== 邊界設定（1.2節）=====
+  {
+    id: 31, tag: '邊界',
+    q: '依據標準，溫室氣體彙總方法包含以下幾項？',
+    opts: ['財務控制法','營運控制法','股權持分法','以上皆是'],
+    ans: 3,
+    exp: 'ISO 14064-1 規定三種組織邊界彙總方法：財務控制法、營運控制法、股權持分法，三者皆是，故答案為 D。'
+  },
+  {
+    id: 32, tag: '邊界',
+    q: '依據環境部盤查作業指引要求，我國列管事業應以何種方式進行溫室氣體彙總方法？',
+    opts: ['財務控制法','營運控制法','股權持分法','以上皆可'],
+    ans: 1,
+    exp: '環境部要求納管事業採用「營運控制法」——擁有完全的權力主導並執行事業體營運政策者，應100%認列其溫室氣體排放量，故答案為 B。'
+  },
+  {
+    id: 33, tag: '邊界',
+    q: '下列何者非 ISO 14064-1:2018 強制要求應揭露項目？',
+    opts: ['生物源溫室氣體排放','生物源二氧化碳移除之處理','電力之處理方式','產生自化石與生質碳之GHG排放與移除'],
+    ans: 3,
+    exp: '在溫室氣體盤查類別中，非生物源排放、人微生物源排放及非人微生物源排放若量化與報告應分別計算，「產生自化石與生質碳之GHG排放與移除」並非ISO14064-1強制揭露項目，故答案為 D。'
+  },
+  {
+    id: 34, tag: '邊界',
+    q: '請問 A 公司燃燒天然氣鍋爐產生蒸氣以供場外廠商使用，請問這是屬於何種類別排放？',
+    opts: ['類別1 直接溫室氣體排放','類別2 來自輸入能源之間接溫室氣體排放量','類別3 來自運輸之間接溫室氣體排放量','類別4 來自組織使用的產品之間接溫室氣體排放量'],
+    ans: 0,
+    exp: 'A公司自己燃燒天然氣→屬於自己直接產生的排放→類別1（直接排放）。判斷重點：排放源是否在組織自己的設施內燃燒或操作，故答案為 A。'
+  },
+  {
+    id: 35, tag: '邊界',
+    q: '請問 B 公司引進隔壁廠商燃燒天然氣鍋爐產生的蒸氣作為製程使用，請問這是屬於何種類別排放？',
+    opts: ['類別1 直接溫室氣體排放','類別2 來自輸入能源之間接溫室氣體排放量','類別3 來自運輸之間接溫室氣體排放量','類別4 來自組織使用的產品之間接溫室氣體排放量'],
+    ans: 1,
+    exp: 'B公司「購買/引進」外部廠商產生的蒸汽→屬於購買能源的間接排放→類別2（來自輸入能源的間接排放）。類別2包含外購電力、外購蒸汽等，故答案為 B。'
+  },
+  {
+    id: 36, tag: '邊界',
+    q: 'C 公司在溫室氣體盤查報告書提到盤查的範圍包含桃園廠與小港廠。依據 ISO 14064-1:2018，請問這段描述的是界定何種邊界？',
+    opts: ['組織邊界','營運邊界','報告邊界','系統邊界'],
+    ans: 0,
+    exp: '描述「哪些地點/設施屬於盤查範圍」，這是「組織邊界」的界定（確定哪些實體/廠區納入）。報告邊界則是後續確定要報告哪些排放類別，故答案為 A。'
+  },
+  {
+    id: 37, tag: '邊界',
+    q: 'ISO 14064-1:2018 界定全球暖化潛勢（GWP）的溫室氣體（GHG）中，下列何者為非？',
+    opts: ['二氧化碳','氦氣','氧化亞氮','六氟化硫'],
+    ans: 1,
+    exp: 'ISO 14064-1 列管的七種溫室氣體為：CO₂、CH₄（甲烷）、N₂O（氧化亞氮）、NF₃（三氟化氮）、SF₆（六氟化硫）、HFCs（氫氟碳化物）、PFCs（全氟碳化物）。氦氣（He）不是溫室氣體，故答案為 B。'
+  },
+  {
+    id: 38, tag: '邊界',
+    q: '在溫室氣體盤查中，組織邊界的設定可能根據什麼來進行？',
+    opts: ['法規要求','國際供應鏈需求','組織的財務控制權法','公眾的意見反應'],
+    ans: 2,
+    exp: '組織邊界設定的依據是組織本身對事業體的控制方式：財務控制法、營運控制法或股權持分法，三者皆為邊界設定的可能依據，考題選項中最正確的是 C（財務控制權法是明確的方法論）。'
+  },
+  {
+    id: 39, tag: '邊界',
+    q: '組織在建立報告邊界時，應該包含哪些內容？',
+    opts: ['直接溫室氣體排放和移除量','來自輸入能源的間接溫室氣體排放量','來自組織使用的產品的間接溫室氣體排放量','以上皆是'],
+    ans: 3,
+    exp: '報告邊界應包含所有與組織相關的直接與間接排放：類別1（直接）、類別2（輸入能源間接）、類別3-6（其他間接）等，故應以上皆是，答案為 D。'
+  },
+  {
+    id: 40, tag: '邊界',
+    q: '在溫室氣體盤查中，哪一項不是間接溫室氣體排放與移除的來源之一？',
+    opts: ['來自輸入能源的間接溫室氣體排放量','來自組織使用的產品的間接溫室氣體排放量','來自運輸的間接溫室氣體排放量','來自直接排放源的間接溫室氣體排放量'],
+    ans: 3,
+    exp: '「來自直接排放源的間接排放量」本身就是矛盾用語：直接排放就是直接排放，不會同時是間接排放的來源。間接排放（類別2-6）是指由組織外部活動所產生的排放，故答案為 D。'
+  },
+
+  // ===== 量化計算（1.3節）=====
+  {
+    id: 41, tag: '量化',
+    q: '下列何種情況下無須重新計算基準年溫室氣體盤查清冊？',
+    opts: ['報告邊界改變','與隔壁廠房合併','量化方法改變導致溫室氣體排放量發生很大改變','生產產量發生重大變化'],
+    ans: 3,
+    exp: '需重新計算基準年的情況：報告邊界或組織結構性變更（合併/併購/撤資）、計算方法或排放係數改變、發現重大誤差（>3%門檻）。「生產產量發生重大變化」不需重新計算基準年，故答案為 D。'
+  },
+  {
+    id: 42, tag: '量化',
+    q: '請說明溫室氣體量化方法中，排放係數法的計算公式，何者正確？',
+    opts: ['CO₂排放當量 = 活動數據 × 排放係數 × GWP','CO₂排放當量 = 活動數據 × 人口數量 × GWP','CO₂排放當量 = 活動數據 × 面積占比 × GWP','CO₂排放當量 = 活動數據 × 重量占比 × GWP'],
+    ans: 0,
+    exp: '排放係數法計算公式：CO₂e排放量 = 活動數據（燃料耗用量）× GHG排放係數 × 全球暖化潛勢（GWP）值。此為最常用的量化方法，故答案為 A。'
+  },
+  {
+    id: 43, tag: '量化',
+    q: '下列哪種類排放係數的不確定性最高？',
+    opts: ['國際排放係數','量測/質能平衡係數','區域排放係數','國家排放係數'],
+    ans: 0,
+    exp: '排放係數不確定性由高到低：國際係數（最高，適用範圍最廣但最不精確）→ 國家係數 → 區域係數 → 量測/質能平衡係數（最低，最精確）。故答案為 A，國際排放係數不確定性最高。'
+  },
+  {
+    id: 44, tag: '量化',
+    q: '進行溫室氣體排放量計算時所引用的IPCC全球暖化潛勢值，應挑選對環境影響幾年的？',
+    opts: ['50年','100年','200年','500年'],
+    ans: 1,
+    exp: 'IPCC規定全球暖化潛勢（GWP）的時間界限應為「100年」。在計算CO₂e排放當量時，統一使用GWP-100的數值，故答案為 B。'
+  },
+  {
+    id: 45, tag: '量化',
+    q: '當組織進行溫室氣體源與匯的鑑別時，以下哪項做法是必須的？',
+    opts: ['僅考慮直接排放源','忽略所有間接排放源','文件化納入所有相關的溫室氣體排放與移除','僅關注能源消耗相關的排放'],
+    ans: 2,
+    exp: '組織必須全面鑑別並「文件化」納入報告邊界內所有相關的溫室氣體源與匯，包括直接排放、能源間接排放及其他間接排放，確保完整性，故答案為 C。'
+  },
+  {
+    id: 46, tag: '量化',
+    q: '直接監測法的特點是下列何者？',
+    opts: ['成本低廉且易於實施','準確度較高但少見','常用於計算間接排放','基於估算而非實際測量'],
+    ans: 1,
+    exp: '直接監測法直接監測排氣濃度和流率量測排放量，準確度高，但由於成本高、技術複雜，實際應用中較少見，故答案為 B。'
+  },
+  {
+    id: 47, tag: '量化',
+    q: '下列何種量化方法可以直接監測排氣濃度和流率來量測溫室氣體排放量？',
+    opts: ['直接監測法','質量平衡法','排放係數法','估算方法'],
+    ans: 0,
+    exp: '直接監測法（Continuous Emission Monitoring）：透過儀器直接測量排氣的GHG濃度和體積流率，是最精確的量化方式，故答案為 A。'
+  },
+  {
+    id: 48, tag: '量化',
+    q: '組織建立基準年溫室氣體排放量與移除量的歷史基準時，應考慮哪些因素？',
+    opts: ['選擇公司創立年作為基準年','使用代表性且可驗證的數據','僅基於預算決定','選擇任意一年作為基準年'],
+    ans: 1,
+    exp: '選擇基準年時應使用「能代表組織現行報告邊界且可取得查證的數據」，通常為單年度數據，確保基準年具代表性和可靠性，故答案為 B。'
+  },
+  {
+    id: 49, tag: '量化',
+    q: '公司今年耗用乙炔（C₂H₂，分子量26）共200公斤，用於金屬熔接作業。依質量平衡法計算，此作業共排放多少公斤的二氧化碳？',
+    opts: ['676.9230公斤','338.4610公斤','67.6920公斤','以上皆非'],
+    ans: 0,
+    exp: '化學反應：2C₂H₂ + 5O₂ → 4CO₂ + 2H₂O。乙炔的CO₂排放係數 = 88/26 = 3.3846。200kg × 3.3846 = 676.9230 kg CO₂，故答案為 A。關鍵：每2個乙炔分子（分子量2×26=52）產生4個CO₂（分子量4×44=176），係數=176/52=88/26。'
+  },
+  {
+    id: 50, tag: '量化',
+    q: '公司使用含碳量5%的焊條進行熔接作業，共使用500公斤焊條。依質量平衡法計算，此作業共排放多少公斤的二氧化碳？（C原子量12，O原子量16）',
+    opts: ['91.6667公斤','100.0000公斤','183.3333公斤','19.6667公斤'],
+    ans: 0,
+    exp: '步驟：500kg × 5% = 25kg碳。反應：C + O₂ → CO₂。排放係數 = 44/12 = 3.6667。25kg × 3.6667 = 91.6667 kg CO₂，故答案為 A。'
+  },
+
+  // ===== 碳足跡 CFP（2.1節）=====
+  {
+    id: 51, tag: '碳足跡',
+    q: '碳足跡量化資訊應於碳足跡研究報告中揭露，以下何者可以不包含於報告之中？',
+    opts: ['針對電力之處理','選定的分配方法','功能單位或宣告單位','執行時間'],
+    ans: 3,
+    exp: 'CFP研究報告必須揭露：功能單位、系統界限、數據收集、截斷準則、分配方法、電力處理、GHG清冊、敏感度分析等。「執行時間」並非強制揭露項目，故答案為 D。'
+  },
+  {
+    id: 52, tag: '碳足跡',
+    q: '碳足跡量化資訊應於碳足跡研究報告中揭露，以下何者應包含於報告之中？',
+    opts: ['數據收集資訊，包括數據來源','生產排程','內外部議題','審查會議結論'],
+    ans: 0,
+    exp: '數據收集資訊（含數據來源）是CFP研究報告的強制揭露項目，確保透明度和可再現性。生產排程、內外部議題、審查會議結論均不是必要揭露內容，故答案為 A。'
+  },
+  {
+    id: 53, tag: '碳足跡',
+    q: '產品碳足跡計算中的生命週期評估主要是依據哪份ISO標準文件？',
+    opts: ['ISO 14040','ISO 50001','ISO 9001','ISO 14064-1'],
+    ans: 0,
+    exp: 'ISO 14067產品碳足跡標準中的生命週期評估（LCA）主要依據ISO 14040（LCA原則與架構）及ISO 14044（LCA要求與指引）。ISO 50001是能源管理；ISO 9001是品質管理，故答案為 A。'
+  },
+  {
+    id: 54, tag: '碳足跡',
+    q: '在組織邊界外所獲得的數據稱之為？',
+    opts: ['初級數據','次級數據','場址特定數據','網路資料庫數據'],
+    ans: 1,
+    exp: '初級數據（Primary Data）：直接從現場測量或收集的數據。次級數據（Secondary Data）：從組織邊界外獲得的數據，如資料庫、文獻、行業平均值等。故答案為 B。'
+  },
+  {
+    id: 55, tag: '碳足跡',
+    q: '產品碳足跡（CFP）量化時，為何需要考慮產品/活動的整個生命週期？',
+    opts: ['降低成本','簡化分析過程','確保量化結果的全面性和準確性','增加報告的頁數'],
+    ans: 2,
+    exp: '生命週期觀點原則：考量從原物料取得→製造→運輸/配送→使用→生命終結的整個過程，確保CFP量化結果能全面反映產品對環境影響的真實情況，故答案為 C。'
+  },
+  {
+    id: 56, tag: '碳足跡',
+    q: 'CFP研究中，功能單位或宣告單位的主要目的是什麼？',
+    opts: ['減少數據量','提供與其相關投入與產出之參考','增加報告的複雜度','僅為了滿足標準要求'],
+    ans: 1,
+    exp: '功能單位（Functional Unit）提供了一個明確的參考點，用於量化和比較產品系統的環境影響，使CFP研究的結果可被合理評估和比較，故答案為 B。'
+  },
+  {
+    id: 57, tag: '碳足跡',
+    q: 'CFP研究中，當需要做出決定時，為什麼應優先參照自然科學方法？',
+    opts: ['自然科學方法成本較低','增加研究的創新性','保證結果的客觀性和可靠性','簡化研究過程'],
+    ans: 2,
+    exp: '科學方法之優先性原則：在CFP研究中應優先採用自然科學（物理、化學、生物學），確保決策的客觀性和結果的可靠性，故答案為 C。'
+  },
+  {
+    id: 58, tag: '碳足跡',
+    q: 'CFP研究如何確保完整性？',
+    opts: ['僅關注主要GHG排放源','忽略不重要的GHG排放源','納入所有重大GHG排放與移除量','僅計算直接排放'],
+    ans: 2,
+    exp: '完整性原則：納入研究產品系統中CFP提供重大貢獻的所有GHG排放與移除量，重大性程度依截斷準則決定，故答案為 C。'
+  },
+  {
+    id: 59, tag: '碳足跡',
+    q: '在CFP研究報告中，透明度原則要求什麼？',
+    opts: ['僅報告最終結果','不揭露敏感數據','適當揭露假設、方法及數據的使用','避免使用專業術語'],
+    ans: 2,
+    exp: '透明度原則：在CFP研究報告中應清楚說明所有相關假設、所使用的方法和數據，以便讀者能夠理解研究過程並對結果進行合理評估，故答案為 C。'
+  },
+  {
+    id: 60, tag: '碳足跡',
+    q: '在CFP研究中，如何避免GHG排放與移除的重複計算？',
+    opts: ['忽略所有間接排放','僅計算一次相同的GHG排放與移除','重複計算所有排放源','僅關注直接排放'],
+    ans: 1,
+    exp: '避免重複計算原則：相同的GHG排放與移除應僅被分配並計算一次，確保系統內GHG排放與移除計算的準確性，故答案為 B。'
+  },
+
+  // ===== PCR（2.3節）=====
+  {
+    id: 61, tag: 'PCR',
+    q: '產品碳足跡盤查過程中，針對特定產品/服務進行環境宣告之生命週期範疇界定的作業程序文件，稱之為何？',
+    opts: ['生命週期評估（LCA）','物質安全資料表（MSDS）','產品類別規則（PCR）','物質流成本分析（MFCA）'],
+    ans: 2,
+    exp: 'PCR（Product Category Rules，產品類別規則）是針對特定產品/服務進行環境宣告時的生命週期範疇界定作業程序文件，使相同功能產品的環境宣告具有一致比較基礎，故答案為 C。'
+  },
+  {
+    id: 62, tag: 'PCR',
+    q: '計算產品碳足跡時，須事先找尋符合的產品類別規則嗎？',
+    opts: ['需要','不需要','隨心情而定','以上皆可'],
+    ans: 0,
+    exp: '依據ISO 14067標準，若有相關的PCR或CFP-PCR時，應予採用。計算前必須先尋找是否有適用的PCR，有則採用，確保一致性和可比較性，故答案為 A。'
+  },
+  {
+    id: 63, tag: 'PCR',
+    q: '在產品類別規則（PCR）中，「功能單位」的目的是什麼？',
+    opts: ['確定產品的最低銷售價格','為產品系統量化績效提供參照單位','計算產品的生產成本','確定產品的市場定位'],
+    ans: 1,
+    exp: '功能單位：針對產品可使用之最小單位作為功能單位，引用為產品系統量化績效的參照單位，使不同產品/服務之環境影響具可比較性，故答案為 B。'
+  },
+  {
+    id: 64, tag: 'PCR',
+    q: 'PCR文件中提到的「系統邊界」是指什麼？',
+    opts: ['產品的銷售範圍','產品製造過程中使用的技術類型','決定哪些階段的範疇納入碳足跡計算','產品的利潤邊界'],
+    ans: 2,
+    exp: '系統邊界：針對各階段的範疇（時間、地域、技術、邊界等）納入與否的要求，確定哪個生命週期階段將被包括在碳足跡評估內，故答案為 C。'
+  },
+  {
+    id: 65, tag: 'PCR',
+    q: 'PCR中提及的「切斷規則」主要用於什麼目的？',
+    opts: ['確定產品的銷售策略','忽略碳足跡計算中的重要階段','允許忽略對總排放貢獻微小的過程','增加碳足跡計算的準確性'],
+    ans: 2,
+    exp: '切斷準則（截斷規則）：任何單一GHG排放源貢獻≦1%者可忽略，但累計不超過5%。允許排除對總排放貢獻微小的過程，簡化評估，故答案為 C。'
+  },
+  {
+    id: 66, tag: 'PCR',
+    q: '在PCR中，「分配規則」是指？',
+    opts: ['決定產品價格的機制','根據物理性質分配投入和產出的方法','選擇產品的銷售地區','計算產品利潤的規則'],
+    ans: 1,
+    exp: '分配規則：可依實際數量、重量、加權數值等物理性質作為分配之基本參數，將共同過程的環境負荷合理分配到各產品，故答案為 B。'
+  },
+  {
+    id: 67, tag: 'PCR',
+    q: '根據環境部的產品類別規則，對於生命週期各階段數據蒐集的要求，以下哪一項描述是正確的？',
+    opts: ['原料取得階段必須收集所有二級活動數據','生產製造階段僅需使用估算數據','優先採用一級活動數據，但不強制要求收集','銷售階段的數據可以完全忽略'],
+    ans: 2,
+    exp: '環境部PCR規定：原料取得階段「不強制要求收集」一級活動數據，但「應優先採用」一級活動數據。若無法取得才使用次級數據，故答案為 C。'
+  },
+  {
+    id: 68, tag: 'PCR',
+    q: '在PCR文件中，對於名詞定義的描述主要目的是什麼？',
+    opts: ['提供特定產品類別的專業術語解釋','詳述產品的市場定位和銷售策略','計算產品的生產成本和價格','確定產品的銷售地區和目標客戶'],
+    ans: 0,
+    exp: '名詞定義在PCR文件中的重要性在於提供清晰的術語解釋，確保所有參與碳足跡評估的利害關係者對專業術語有共同的理解，增加評估的透明度和準確性，故答案為 A。'
+  },
+  {
+    id: 69, tag: 'PCR',
+    q: '在進行產品碳足跡評估時，「功能單位」的設定主要用於實現什麼目標？',
+    opts: ['確定產品的廣告與推廣策略','作為衡量產品系統性能的基準點','計算產品的製造與銷售成本','確認產品在市場上的競爭力'],
+    ans: 1,
+    exp: '功能單位是衡量產品或服務環境影響的標準化參考基準點，使不同產品/服務之環境影響可以進行量化和公平比較，故答案為 B。'
+  },
+  {
+    id: 70, tag: 'PCR',
+    q: '在產品類別規則（PCR）中，設定「系統邊界」的主要目的是為了什麼？',
+    opts: ['確認產品的銷售區域和目標市場','計算產品的市場價值和銷售利潤','選擇產品的原材料來源和供應商','定義在碳足跡評估中將考慮哪些生命週期階段'],
+    ans: 3,
+    exp: '系統邊界明確界定在產品碳足跡評估過程中包括的範圍，如哪些生產階段、運輸階段等將被納入，確保評估的全面性和準確性，故答案為 D。'
+  },
+
+  // ===== LCA（2.4節）=====
+  {
+    id: 71, tag: 'LCA',
+    q: '衝擊評估階段屬於生命週期評估作業LCA的第幾階段？',
+    opts: ['第一階段','第二階段','第三階段','第四階段'],
+    ans: 2,
+    exp: 'LCA四大階段順序：1.目標與範疇界定 → 2.生命週期盤查分析（LCI）→ 3.生命週期衝擊評估（LCIA）→ 4.生命週期闡釋。衝擊評估為第三階段，故答案為 C。'
+  },
+  {
+    id: 72, tag: 'LCA',
+    q: '盤查分析階段屬於生命週期評估作業LCA的第幾階段？',
+    opts: ['第一階段','第二階段','第三階段','第四階段'],
+    ans: 1,
+    exp: 'LCA四大階段：1.目標與範疇界定 → 2.生命週期盤查分析（LCI）→ 3.衝擊評估（LCIA）→ 4.闡釋。盤查分析（LCI）為第二階段，故答案為 B。'
+  },
+  {
+    id: 73, tag: 'LCA',
+    q: '在LCA的衝擊評估階段，溫室氣體排放與移除量應選擇何種GWP值計算？',
+    opts: ['GWP-10年','GWP-100年','GWP-200年','GWP-500年'],
+    ans: 1,
+    exp: 'IPCC規定計算氣候變遷衝擊時，應採用「GWP-100年」（全球暖化潛勢100年）的特徵化因子，與組織型盤查一致，故答案為 B。'
+  },
+  {
+    id: 74, tag: 'LCA',
+    q: '使用生命週期評估進行產品碳足跡評估不會經歷哪個重要階段？',
+    opts: ['盤查分析','目標範疇定義','闡釋','實驗'],
+    ans: 3,
+    exp: 'LCA的四個標準階段為：目標與範疇界定、生命週期盤查分析（LCI）、衝擊評估（LCIA）、闡釋。「實驗」不是LCA的標準階段，故答案為 D。'
+  },
+  {
+    id: 75, tag: 'LCA',
+    q: '功能單位是在哪個生命週期階段被定義？',
+    opts: ['盤查分析','目標範疇定義','闡釋','生命週期衝擊評估'],
+    ans: 1,
+    exp: '功能單位在「目標與範疇界定」階段就必須清楚定義，以確保後續盤查分析和衝擊評估的計算有正確的參考基準，故答案為 B。'
+  },
+  {
+    id: 76, tag: 'LCA',
+    q: '生命週期評估（LCA）的目的是什麼？',
+    opts: ['僅評估產品的經濟效益','評估產品或服務從原物料取得到最終處置的環境影響','評估員工的工作效率','計算產品的市場價值'],
+    ans: 1,
+    exp: 'LCA（生命週期評估）的目的是全面評估產品或服務在整個生命週期（搖籃到墳墓）中對環境的潛在影響，包括能源使用、資源耗用、污染排放等，故答案為 B。'
+  },
+  {
+    id: 77, tag: 'LCA',
+    q: '在生命週期評估中，目標與範疇界定的重要性是什麼？',
+    opts: ['決定產品的價格','界定評估的範圍和目的，確保評估結果的有效應用','選擇適合的廣告平台','計算生產成本'],
+    ans: 1,
+    exp: '目標與範疇界定是LCA的第一步，明確定義評估的目的與範圍，使評估流程易於掌握，並確保評估結果能有效應用於決策過程，故答案為 B。'
+  },
+  {
+    id: 78, tag: 'LCA',
+    q: '生命週期盤查分析（LCI）主要包括哪些內容？',
+    opts: ['數據收集與清單計算','員工訓練計畫','銷售策略分析','市場調研'],
+    ans: 0,
+    exp: 'LCI（生命週期盤查分析）包括「數據收集」與「清單計算」兩大類，量化系統的相關投入（Input）與產出（Output），故答案為 A。'
+  },
+  {
+    id: 79, tag: 'LCA',
+    q: '生命週期衝擊評估（LCIA）的主要目標是什麼？',
+    opts: ['確定產品的最終銷售價格','評估產品生命週期中的環境衝擊','分析公司的財務狀況','評估市場競爭情況'],
+    ans: 1,
+    exp: 'LCIA（生命週期衝擊評估）：利用LCI的結果評估產品在其生命週期中對環境造成的潛在衝擊（如氣候變遷、酸化、優養化等），故答案為 B。'
+  },
+  {
+    id: 80, tag: 'LCA',
+    q: '生命週期闡釋的目的是什麼？',
+    opts: ['提高產品銷量','合併盤查分析與衝擊評估結果，提供決策支持','選擇供應商','招聘員工'],
+    ans: 1,
+    exp: '生命週期闡釋（LCA第四階段）：整合LCI和LCIA的結果，與評估目的和範圍相匹配，以結論與建議的形式提供給決策者，作為產品設計改善等決策的參考，故答案為 B。'
+  }
+];
+
+// ==================== STATE ====================
+let currentFilter = 'all';
+let filteredQs = [];
+let currentIdx = 0;
+let answers = {}; // idx -> chosen option index
+let correctSet = new Set();
+let wrongSet = new Set();
+
+function getFilteredQuestions() {
+  if (currentFilter === 'all') return [...ALL_QUESTIONS];
+  if (currentFilter === 'wrong') {
+    const wrongIds = [...wrongSet];
+    return ALL_QUESTIONS.filter(q => wrongIds.includes(q.id));
+  }
+  return ALL_QUESTIONS.filter(q => q.tag === currentFilter);
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  filteredQs = getFilteredQuestions();
+  currentIdx = 0;
+  answers = {};
+  renderSidebar();
+  renderQuestion();
+  updateScoreScreen(false);
+}
+
+function shuffle() {
+  filteredQs = getFilteredQuestions().sort(() => Math.random() - 0.5);
+  currentIdx = 0;
+  answers = {};
+  renderSidebar();
+  renderQuestion();
+  updateScoreScreen(false);
+}
+
+function resetAll() {
+  answers = {};
+  correctSet = new Set();
+  wrongSet = new Set();
+  currentIdx = 0;
+  filteredQs = getFilteredQuestions();
+  updateScoreScreen(false);
+  renderSidebar();
+  renderQuestion();
+  updateHeader();
+}
+
+// ==================== RENDER ====================
+function renderQuestion() {
+  if (filteredQs.length === 0) {
+    document.getElementById('q-text').textContent = '沒有符合條件的題目';
+    document.getElementById('options').innerHTML = '';
+    document.getElementById('explanation').classList.remove('show');
+    return;
+  }
+  const q = filteredQs[currentIdx];
+  document.getElementById('q-num-badge').textContent = `Q ${currentIdx + 1} / ${filteredQs.length}`;
+  document.getElementById('q-tag-badge').textContent = q.tag;
+  document.getElementById('q-text').textContent = q.q;
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  const answered = answers.hasOwnProperty(currentIdx);
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    if (answered) {
+      btn.disabled = true;
+      if (i === q.ans) btn.classList.add('correct');
+      else if (i === answers[currentIdx] && answers[currentIdx] !== q.ans) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span class="opt-label">${labels[i]}</span><span style="flex:1">${opt}</span>${answered && i === q.ans ? '<span class="opt-icon">✓</span>' : (answered && i === answers[currentIdx] && answers[currentIdx] !== q.ans ? '<span class="opt-icon">✗</span>' : '')}`;
+    if (!answered) btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  // Explanation
+  const expDiv = document.getElementById('explanation');
+  if (answered) {
+    const correct = answers[currentIdx] === q.ans;
+    expDiv.className = 'explanation show' + (correct ? '' : ' wrong-exp');
+    document.getElementById('exp-title').textContent = correct ? '✓ 解析' : '✗ 錯了！解析如下';
+    document.getElementById('exp-content').innerHTML = `<strong>正確答案：${labels[q.ans]}（${q.opts[q.ans]}）</strong><br><br>${q.exp}`;
+  } else {
+    expDiv.className = 'explanation';
+  }
+
+  // Next button
+  const nextBtn = document.getElementById('next-btn');
+  if (currentIdx === filteredQs.length - 1) {
+    nextBtn.textContent = '完成測驗';
+    nextBtn.onclick = showScore;
+  } else {
+    nextBtn.textContent = '下一題 →';
+    nextBtn.onclick = nextQ;
+  }
+
+  updateProgress();
+  updateDots();
+}
+
+function selectAnswer(i) {
+  const q = filteredQs[currentIdx];
+  answers[currentIdx] = i;
+  if (i === q.ans) correctSet.add(q.id);
+  else { wrongSet.add(q.id); correctSet.delete(q.id); }
+  updateHeader();
+  renderQuestion();
+}
+
+function nextQ() {
+  if (currentIdx < filteredQs.length - 1) { currentIdx++; renderQuestion(); }
+}
+function prevQ() {
+  if (currentIdx > 0) { currentIdx--; renderQuestion(); }
+}
+
+function updateProgress() {
+  const answered = Object.keys(answers).length;
+  const total = filteredQs.length;
+  document.getElementById('progress-text').textContent = `${answered} / ${total}`;
+  document.getElementById('progress-fill').style.width = total ? `${(answered/total)*100}%` : '0%';
+}
+
+function renderSidebar() {
+  const grid = document.getElementById('q-grid');
+  grid.innerHTML = '';
+  filteredQs.forEach((q, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'q-dot';
+    dot.textContent = i + 1;
+    if (i === currentIdx) dot.classList.add('current');
+    if (answers.hasOwnProperty(i)) {
+      dot.classList.add(answers[i] === q.ans ? 'correct' : 'wrong');
+    }
+    dot.onclick = () => { currentIdx = i; renderQuestion(); updateDots(); };
+    grid.appendChild(dot);
+  });
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.q-dot');
+  dots.forEach((d, i) => {
+    d.classList.toggle('current', i === currentIdx);
+  });
+}
+
+function updateHeader() {
+  const c = correctSet.size;
+  const w = wrongSet.size;
+  const total = c + w;
+  document.getElementById('hdr-correct').textContent = c;
+  document.getElementById('hdr-wrong').textContent = w;
+  document.getElementById('hdr-rate').textContent = total > 0 ? Math.round(c/total*100) + '%' : '—';
+}
+
+function showScore() {
+  const total = filteredQs.length;
+  const answered = Object.keys(answers).length;
+  let correct = 0;
+  filteredQs.forEach((q, i) => {
+    if (answers.hasOwnProperty(i) && answers[i] === q.ans) correct++;
+  });
+  document.getElementById('score-num').textContent = answered > 0 ? Math.round(correct/answered*100) + '%' : '0%';
+  document.getElementById('score-detail').innerHTML = `答對 ${correct} 題 / 共答 ${answered} 題（共 ${total} 題）<br>錯題數：${wrongSet.size} 題`;
+  updateScoreScreen(true);
+}
+
+function updateScoreScreen(show) {
+  document.getElementById('score-screen').style.display = show ? 'flex' : 'none';
+  document.getElementById('main-area').style.display = show ? 'none' : 'flex';
+}
+
+// ==================== INIT ====================
+filteredQs = getFilteredQuestions();
+renderSidebar();
+renderQuestion();
+</script>
+</body>
+</html>
